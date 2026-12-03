@@ -1,6 +1,7 @@
 /* LYNCX Baileys maintained distribution. Upstream notices and license are preserved in LICENSE and NOTICE.md. */
 export default makeWASocket;
 declare function makeWASocket(config: any): {
+    groupTheme: (groupJid: string, options?: { type?: 'color' | 'image' | 'stock' | 'live' | 'reset'; color?: string; dark?: string; bubble?: string; noDoodle?: boolean; id?: string; image?: string; dimLevel?: number }) => Promise<{ success: boolean; description: string }>;
     communityQuery: (jid: any, type: any, content: any) => Promise<any>;
     communityMetadata: (jid: any) => Promise<{
         id: any;

@@ -42,7 +42,7 @@ The package is designed for projects that need direct socket access alongside hi
 | Interactive messages | Buttons, native-flow selections, carousels, rich link cards, and AIRich |
 | Private Relay | Selective relay delivery and lower-level relay payload support |
 | WhatsApp Web | Screenshot and page inspection helpers through `conn.wweb` |
-| Groups and communities | Group administration, participant requests, community operations, and metadata |
+| Groups and communities | Group administration, participant requests, community operations, metadata, and built-in group theme settings |
 | Channels | Newsletter metadata, posts, reactions, polls, status, admin tools, and discovery |
 | Business tools | Catalog, product management, labels, contact helpers, and quick replies |
 | Calling | Call links, VoIP helpers, audio queues, video, screen sharing, and group calls |
@@ -63,6 +63,7 @@ Use this map to jump directly to a task. The full reference and examples are org
 | Use WhatsApp Web screenshot helpers | [WhatsApp Web screenshot](#whatsapp-web-screenshot) |
 | Build interactive messages | [Integrated MessageBuilder](#integrated-messagebuilder) |
 | Build and send CFC group history bundles | [CFC](#cfc) |
+| Change a group chat theme | [Group theme](#tema-chat-grup) |
 | Work with groups and communities | [Group management](#group-management), [Communities](#communities) |
 | Work with channels | [Newsletters / Channels](#newsletter--channel) |
 | Use calling and VoIP | [Calling](#calling) |
@@ -196,7 +197,7 @@ Paket ini menggabungkan lapisan socket, utilitas protokol, dukungan pengalamatan
 |  MessageBuilder Terintegrasi | `Button`, `ButtonV2`, `Carousel`, `AIRich`, dan `Toolkit` ada di paket yang sama. |
 | ️ Album | Mengirim beberapa gambar/video sebagai satu pesan album. |
 |  Channel | Membuat, mengikuti, mengubah, bereaksi, dan mengambil data WhatsApp Channel. |
-|  Grup | Pembuatan grup, pengelolaan anggota, metadata, pengubahan deskripsi, dan lainnya. |
+|  Grup | Pembuatan grup, pengelolaan anggota, metadata, tema chat grup, pengubahan deskripsi, dan lainnya. |
 |  Pengalamatan LID / PN | Mendukung pengalamatan LID yang baru, sekaligus membuka alternatif PN/JID yang diberikan WhatsApp kalau ada. |
 |  Foto Profil | Mengambil, mengubah, dan menghapus foto profil. |
 |  AI Rich | Builder respons rich eksperimental untuk teks, kode, tabel, media, saran, dan layout lainnya. |
@@ -410,6 +411,7 @@ Untuk `addReaction`, isi `participant` dan `timestamp` pada opsi. Target reaksi 
   - [Pengaturan Push](#pengaturan-push)
   - [Link Preview Dari Sisi Server](#link-preview-dari-sisi-server)
 - [Pengelolaan Grup](#pengelolaan-grup)
+  - [Tema Chat Grup](#tema-chat-grup)
   - [Membuat Grup](#membuat-grup)
   - [Menambah Anggota](#menambah-anggota)
   - [Mengeluarkan Anggota](#mengeluarkan-anggota)
@@ -5494,6 +5496,144 @@ const preview = await sock.fetchServerLinkPreview('https://example.com')
 
 
 ---
+
+### Tema Chat Grup
+
+Baileys menyediakan method `sock.groupTheme(groupJid, options)` untuk mengubah tema chat grup secara langsung. Method ini sudah terpasang otomatis pada setiap socket yang dibuat dengan `makeWASocket()`. Tidak perlu mengimpor helper, membuat enkripsi, atau mengirim stanza secara manual.
+
+> [!NOTE]
+> Perubahan tema dikirim sebagai pengaturan tema chat WhatsApp. Tampilan akhir, termasuk warna bubble chat dan wallpaper, mengikuti dukungan serta versi WhatsApp masing-masing anggota. Preset `@Minimal` menentukan skema tema yang diminta; hasil visual tidak dijamin identik di semua perangkat.
+
+#### Warna preset
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'color',
+  color: 'pink'
+})
+```
+
+Semua preset warna yang tersedia:
+
+`pink`, `merah`, `marun`, `merahmuda`, `crimson`, `biru`, `birutua`, `birumuda`, `navy`, `cyan`, `toska`, `teal`, `hijau`, `hijautua`, `hijaumuda`, `lime`, `olive`, `kuning`, `emas`, `oren`, `oranye`, `jingga`, `ungu`, `violet`, `lavender`, `magenta`, `putih`, `hitam`, `gelap`, `abu`, `abugelap`, `abumuda`, `cokelat`, `kopi`, `beige`.
+
+#### Warna HEX dan dua skema warna
+
+`color` menjadi warna tema terang. `dark` bersifat opsional dan menjadi warna tema gelap. Nilai HEX boleh memakai awalan `#`.
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'color',
+  color: '#1e90ff',
+  dark: '#121212'
+})
+```
+
+#### Menonaktifkan doodle
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'color',
+  color: 'hitam',
+  noDoodle: true
+})
+```
+
+#### Wallpaper bawaan WhatsApp
+
+Gunakan ID wallpaper yang valid dari katalog WhatsApp. `dimLevel` opsional, dengan rentang `0` sampai `1` dan nilai bawaan `0`.
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'stock',
+  id: 'WALLPAPER_ID',
+  dimLevel: 0
+})
+```
+
+#### Wallpaper gambar dari URL
+
+Gunakan `type: 'image'` dengan URL gambar HTTP(S). Baileys akan mengunduh, mengenkripsi, dan mengunggah gambar ke server WhatsApp terlebih dahulu, kemudian mengirim metadata wallpaper custom ke grup. URL gambar tidak dikirim mentah ke WhatsApp. `dimLevel` opsional dengan rentang `0` sampai `1`.
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'image',
+  image: 'https://example.com/wallpaper.jpg',
+  dimLevel: 0.15
+})
+```
+
+#### Mengatur skema warna bubble chat
+
+Gunakan opsi `bubble` untuk memilih skema tema WhatsApp yang diterapkan bersama wallpaper. Nilainya dapat berupa nama preset warna (misalnya `biru`, `pink`, `hitam`) atau ID skema seperti `Royal-Blue@Minimal`. Opsi ini mengatur `colorSchemeId`, bukan nilai HEX bebas khusus bubble. WhatsApp menentukan warna bubble akhir berdasarkan skema tema dan versi aplikasi masing-masing anggota.
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'image',
+  image: 'https://example.com/wallpaper.jpg',
+  bubble: 'biru'
+})
+```
+
+Bisa juga digabung dengan warna wallpaper solid:
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'color',
+  color: '#121212',
+  bubble: 'biru',
+  noDoodle: true
+})
+```
+
+> [!NOTE]
+> Protokol tema yang tersedia pada source ini tidak menyediakan properti terpisah untuk menetapkan warna bubble dalam HEX secara bebas. `bubble` memilih skema tema WhatsApp; hasil visual tetap mengikuti dukungan WhatsApp anggota grup.
+
+#### Wallpaper animasi
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'live',
+  id: 'ANIMATED_WALLPAPER_ID',
+  dimLevel: 0
+})
+```
+
+#### Reset tema ke bawaan WhatsApp
+
+```js
+await sock.groupTheme(groupJid, {
+  type: 'reset'
+})
+```
+
+#### Parameter dan hasil
+
+| Parameter | Tipe | Keterangan |
+|---|---|---|
+| `groupJid` | `string` | JID grup tujuan, misalnya `120363000000000000@g.us`. |
+| `type` | `string` | `color`, `image`, `stock`, `live`, atau `reset`. Default: `color`. |
+| `color` | `string` | Nama preset atau warna HEX untuk skema terang. Wajib untuk `type: 'color'`. |
+| `dark` | `string` | Nama preset atau warna HEX untuk skema gelap. Opsional. |
+| `bubble` | `string` | Preset atau ID `colorSchemeId` untuk skema tema/bubble chat. Tidak menerima HEX bebas. |
+| `image` | `string` | URL gambar HTTP(S) untuk `type: 'image'`. Gambar akan diunggah melalui uploader media Baileys. |
+| `noDoodle` | `boolean` | `true` untuk menonaktifkan doodle pada tema warna. Default: `false`. |
+| `id` | `string` | ID wallpaper untuk `stock` atau `live`. |
+| `dimLevel` | `number` | Tingkat peredupan wallpaper dari `0` sampai `1`. Default: `0`. |
+
+Method mengembalikan object `{ success: true, description: string }` jika stanza tema berhasil dikirim. Kesalahan validasi, metadata, enkripsi, atau pengiriman akan dilempar sebagai error sehingga dapat ditangani dengan `try/catch`.
+
+```js
+try {
+  const result = await sock.groupTheme(groupJid, {
+    type: 'color',
+    color: 'hitam'
+  })
+  console.log(result.description)
+} catch (error) {
+  console.error('Gagal mengubah tema grup:', error)
+}
+```
 
 ## Pengelolaan Grup
 ### Membuat Grup
