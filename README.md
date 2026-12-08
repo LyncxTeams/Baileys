@@ -71,6 +71,20 @@ Use this map to jump directly to a task. The full reference and examples are org
 
 
 
+## LyncxTeams v1.1.3 utilities
+
+Rilis ini mempertahankan file distribusi Baileys asli dan menambahkan modul utilitas opsional berikut:
+
+- `BoundedTaskQueue` — antrean tugas dengan batas kapasitas dan concurrency.
+- `PromiseDedup` — menggabungkan permintaan bersamaan untuk pekerjaan yang sama.
+- `ConnectionLifecycleManager` — membantu mengelola siklus hidup dan generasi koneksi.
+- `RetryController` — mengatur percobaan ulang dengan jeda yang ditentukan.
+- `EventPipeline` — memproses event melalui antrean dengan batas kapasitas.
+
+Utilitas tersebut diekspor melalui `lib/Utils/index.js` beserta deklarasi TypeScript-nya. Semua utilitas bersifat **opt-in**: modul ini tidak otomatis mengganti atau mengubah socket WhatsApp inti, protokol, Signal, autentikasi, maupun perilaku reconnect. Aplikasi dapat menggunakannya secara eksplisit sesuai kebutuhan.
+
+---
+
 ## CFC
 
 CFC-CCH v2.0.0 is integrated into the package and can be imported directly. It is API-FREE: bundle processing and reaction encoding run locally through Baileys, without an external CFC API or API key. You do not need to copy a separate `lib/cfc.js` file into your bot project.
@@ -8099,13 +8113,37 @@ Jangan menghapus pemberitahuan hak cipta atau atribusi pihak ketiga yang diwajib
 
 <img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%">
 
+## Uji Panggilan Grup Audio + Video (Eval)
 
-## Performance utilities
+Distribusi ini memiliki API panggilan grup pada `lib/Voip` melalui `VoipClient.callGroup()` dan `joinGroupCall()`. Implementasi tersebut menggunakan mesin WASM WhatsApp yang disertakan pada `lib/assets/wasm/`. API `lib/VoipJS` (`WaVoipCoordinator` / `WaCallManager`) adalah jalur terpisah dan belum mendapatkan port group-call Zapo; jangan menganggap kedua API tersebut identik.
 
-Version 1.1.2 adds opt-in `BoundedTaskQueue` and `PromiseDedup` helpers. See `LYNCX_NEXT_NOTES.md` for usage and safety notes.
+Untuk tes, gunakan grup percobaan yang anggotanya sudah mengetahui bahwa tes panggilan akan dilakukan. `callGroup()` membaca metadata grup dan dapat memanggil semua anggota selain akun bot. Ganti `GROUP_JID` di `EVAL_GROUP_CALL.js` dengan JID grup tes, lalu jalankan isi file melalui eval BotJS:
 
-## Lyncx performance and lifecycle utilities
+```js
+const GROUP_JID = 'GANTI_DENGAN_JID_GRUP@g.us'
+const { makeVoipClient } = await import('@whiskeysockets/baileys')
+const voip = globalThis.__lyncxGroupVoipClient ||= await makeVoipClient(conn, { debug: true })
+const call = await voip.callGroup(GROUP_JID, {
+  video: true,
+  videoSource: 'black',
+  durationMs: 60000,
+  endWhenQueueEmpty: false
+})
+globalThis.__lyncxGroupVoipActiveCall = call
+call.once('ended', reason => {
+  if (globalThis.__lyncxGroupVoipActiveCall === call) globalThis.__lyncxGroupVoipActiveCall = null
+  console.log('[GROUP VOIP] ended:', reason)
+})
+console.log('[GROUP VOIP] started:', call.callId, 'video:', call.isVideo())
+```
 
-The `Utils` exports include opt-in helpers for bounded work queues, in-flight promise deduplication, connection lifecycle coordination, fixed-delay retry scheduling, and bounded event dispatch. These helpers are not automatically wired into `makeWASocket`; integrate them at the application layer only after validating the desired connection and event semantics.
+Hentikan tes dengan eval berikut:
 
-See `LYNCX_V1.1.3_NOTES.md` for the v1.1.3 additions and compatibility scope.
+```js
+const call = globalThis.__lyncxGroupVoipActiveCall
+if (!call) throw new Error('Tidak ada group call aktif')
+call.end()
+globalThis.__lyncxGroupVoipActiveCall = null
+```
+
+`videoSource: 'black'` mengirim frame hitam untuk memeriksa jalur video; gunakan sumber video yang sesuai jika ingin menguji gambar bergerak. Ini adalah uji signaling dan media melalui implementasi `lib/Voip` yang tersedia. Belum merupakan bukti bahwa seluruh skenario group call berjalan sempurna di WhatsApp produksi; lakukan tes langsung dengan beberapa akun/perangkat. Port penuh mekanisme group-call Zapo ke `lib/VoipJS` masih merupakan pekerjaan terpisah.
