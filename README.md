@@ -8098,3 +8098,14 @@ Jangan menghapus pemberitahuan hak cipta atau atribusi pihak ketiga yang diwajib
 </div>
 
 <img src="https://user-images.githubusercontent.com/74038190/212284100-561aa473-3905-4a80-b561-0d28506553ee.gif" width="100%">
+
+
+## Performance utilities
+
+Version 1.1.2 adds opt-in `BoundedTaskQueue` and `PromiseDedup` helpers. See `LYNCX_NEXT_NOTES.md` for usage and safety notes.
+
+## Lyncx performance and lifecycle utilities
+
+The `Utils` exports include opt-in helpers for bounded work queues, in-flight promise deduplication, connection lifecycle coordination, fixed-delay retry scheduling, and bounded event dispatch. These helpers are not automatically wired into `makeWASocket`; integrate them at the application layer only after validating the desired connection and event semantics.
+
+See `LYNCX_V1.1.3_NOTES.md` for the v1.1.3 additions and compatibility scope.
