@@ -48,3 +48,5 @@ export * from './promise-dedup.js';
 export * from './connection-lifecycle-manager.js';
 export * from './retry-controller.js';
 export * from './event-pipeline.js';
+
+export * from './view-once.js';
