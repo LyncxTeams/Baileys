@@ -2,6 +2,7 @@
 export default makeWASocket;
 declare function makeWASocket(config: any): {
     groupTheme: (groupJid: string, options?: { type?: 'color' | 'image' | 'stock' | 'live' | 'reset'; color?: string; dark?: string; bubble?: string; noDoodle?: boolean; id?: string; image?: string; dimLevel?: number }) => Promise<{ success: boolean; description: string }>;
+    sendAlbum: (jid: string, items: Array<string | Buffer | { image?: string | Buffer | { url: string }; video?: string | Buffer | { url: string }; caption?: string }>, options?: { viewOnce?: boolean; delayMs?: number; quoted?: any }) => Promise<{ album: string; items: string[] }>;
     communityQuery: (jid: any, type: any, content: any) => Promise<any>;
     communityMetadata: (jid: any) => Promise<{
         id: any;
